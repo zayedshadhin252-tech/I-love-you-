@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#030307">
+<title>A bouquet for you</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=Cormorant+Garamond:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; min-height: 100%;
+    background: radial-gradient(ellipse at 50% 55%, #0d0d18 0%, #030307 72%);
+    font-family: 'Cormorant Garamond', Georgia, serif;
+  }
+  body {
+    min-height: 100vh; padding: 40px 16px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative; overflow-x: hidden;
+  }
+
+  #stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .star { position: absolute; width: 2px; height: 2px; background: #ffffff; border-radius: 50%; opacity: 0.15; animation: twinkle 3.5s ease-in-out infinite; }
+  @keyframes twinkle { 0%, 100% { opacity: 0.1; } 50% { opacity: 0.75; } }
+
+  #petal-layer { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+  .fpetal { position: absolute; top: -24px; border-radius: 0 100% 0 100%; opacity: 0.85; animation-name: fall; animation-timing-function: linear; animation-fill-mode: forwards; }
+  @keyframes fall {
+    0%   { transform: translate(0,0) rotate(0deg); }
+    25%  { transform: translate(18px, 25vh) rotate(90deg); }
+    50%  { transform: translate(-16px, 50vh) rotate(180deg); }
+    75%  { transform: translate(20px, 75vh) rotate(270deg); }
+    100% { transform: translate(-10px, 112vh) rotate(360deg); }
+  }
+
+  .scene { position: relative; z-index: 2; width: 100%; max-width: 460px; }
+  .scene svg { width: 100%; height: auto; display: block; overflow: visible; }
+
+  .stem { fill: none; stroke: #3f7d4c; stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset 1.1s ease-out; }
+
+  .leaf-wrap { opacity: 0; transition: opacity 0.8s ease; }
+  .leaf { fill: url(#leafGrad); }
+
+  .bloom-wrap {
+    transform-origin: 0 0;
+    transform: scale(0.04);
+    opacity: 0;
+    transition: transform 1.15s cubic-bezier(.34,1.56,.64,1), opacity 0.5s ease-out;
+    animation: glowPulse 3.2s ease-in-out infinite;
+    cursor: pointer;
+  }
+  .bloom-wrap:hover .petal { filter: brightness(1.15); }
+  .bloom-wrap.bloomed { transform: scale(1); opacity: 1; }
+  @keyframes glowPulse {
+    0%, 100% { filter: drop-shadow(0 0 3px var(--glow)) drop-shadow(0 0 9px var(--glow)); }
+    50%      { filter: drop-shadow(0 0 7px var(--glow)) drop-shadow(0 0 20px var(--glow)); }
+  }
+
+  .petal {
+    transform-origin: 0 0;
+    transform: rotate(var(--r));
+    animation-name: sway;
+    animation-duration: var(--sdur);
+    animation-delay: var(--sdelay);
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+  @keyframes sway {
+    0%, 100% { transform: rotate(var(--r)); }
+    50%      { transform: rotate(calc(var(--r) + 1.6deg)); }
+  }
+
+  .caption {
+    position: relative; z-index: 2; margin: 28px 0 0; text-align: center;
+    font-family: 'Dancing Script', cursive; font-size: 28px; color: #f3e9dc;
+    min-height: 40px;
+    opacity: 0; transform: translateY(10px);
+    transition: opacity 1.2s ease, transform 1.2s ease;
+  }
+  .caption.show { opacity: 0.92; transform: translateY(0); }
+
+  /* --- FLOATING MESSAGES --- */
+  #floating-messages {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 11;
+    overflow: hidden;
+  }
+
+  .floating-msg {
+    position: absolute;
+    padding: 10px 16px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #fff;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 18px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-shadow: 0 0 8px rgba(255,255,255,0.6);
+    animation: floatMessage 6s ease-in-out infinite;
+  }
+
+  .floating-msg.left {
+    top: 8%;
+    left: 6%;
+  }
+
+  .floating-msg.right {
+    bottom: 8%;
+    right: 6%;
+    animation-delay: 1.2s;
+  }
+
+  @keyframes floatMessage {
+    0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.95; }
+    50% { transform: translateY(-14px) rotate(1.3deg); opacity: 1; }
+  }
+
+  /* --- UPDATED MESSAGE STYLES --- */
+  #message-layer {
+    position: fixed; 
+    top: 10%; /* Displays the message nicely near the top */
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none; 
+    z-index: 10; 
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  
+  .floating-message {
+    padding: 12px 24px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1); /* Subtle background panel */
+    backdrop-filter: blur(6px); /* Blurs the background behind the text */
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 20px;
+    font-weight: 600;
+    color: #fff;
+    white-space: nowrap;
+    text-shadow: 0 0 8px rgba(255,255,255,0.7);
+    /* New animation stays for longer */
+    animation: popInOut 5s ease-in-out forwards;
+  }
+  
+  @keyframes popInOut {
+    0%   { opacity: 0; transform: scale(0.8) translateY(-20px); }
+    10%  { opacity: 1; transform: scale(1) translateY(0); }
+    85%  { opacity: 1; transform: scale(1) translateY(0); }
+    100% { opacity: 0; transform: scale(0.9) translateY(-10px); }
+  }
+
+  #replay {
+    position: relative; z-index: 2; margin-top: 18px; padding: 8px 20px;
+    background: transparent; border: 1px solid rgba(255,255,255,0.25);
+    color: rgba(255,255,255,0.65); border-radius: 999px;
+    font-family: 'Cormorant Garamond', Georgia, serif; font-size: 14px; letter-spacing: 0.04em;
+    cursor: pointer; opacity: 0; transition: opacity 1s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+  #replay.show { opacity: 1; }
+  #replay:hover { border-color: rgba(255,255,255,0.55); color: rgba(255,255,255,0.95); }
+
+  #music-controls {
+    position: fixed; right: 16px; bottom: 16px; z-index: 20;
+    display: flex; align-items: center; gap: 8px;
+  }
+  #music-toggle {
+    padding: 8px 14px; border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 999px; background: rgba(255,255,255,0.10);
+    color: #fff; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 14px;
+    cursor: pointer; backdrop-filter: blur(6px);
+  }
+  #music-toggle:hover { border-color: rgba(255,255,255,0.55); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .petal, .bloom-wrap, .fpetal, .star { animation: none !important; }
+    .bloom-wrap { transition-duration: 0.3s !important; }
+    .stem { transition-duration: 0.3s !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+<div id="petal-layer"></div>
+<div id="floating-messages" aria-hidden="true">
+  <div class="floating-msg left">Click on the flowers Afsana Aayat</div>
+  <div class="floating-msg right">I Know you hate me.</div>
+</div>
+<div id="message-layer"></div>
+
+<div class="scene" aria-hidden="true">
+  <svg viewBox="0 0 700 920" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="gradSunflowerPetal" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffe066"/>
+        <stop offset="100%" stop-color="#ffa600"/>
+      </linearGradient>
+      <radialGradient id="gradSunflowerCenter" cx="35%" cy="30%" r="75%">
+        <stop offset="0%" stop-color="#7a4a24"/>
+        <stop offset="100%" stop-color="#3d2410"/>
+      </radialGradient>
+
+      <linearGradient id="gradDaisyPetal" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="100%" stop-color="#e9e2f0"/>
+      </linearGradient>
+      <radialGradient id="gradDaisyCenter" cx="35%" cy="30%" r="75%">
+        <stop offset="0%" stop-color="#ffe680"/>
+        <stop offset="100%" stop-color="#ffa600"/>
+      </radialGradient>
+
+      <linearGradient id="gradLilyPetal" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffc98c"/>
+        <stop offset="100%" stop-color="#ff7a59"/>
+      </linearGradient>
+
+      <linearGradient id="gradTulipOuter" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ff8fa8"/>
+        <stop offset="100%" stop-color="#d81159"/>
+      </linearGradient>
+      <linearGradient id="gradTulipInner" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffb4c6"/>
+        <stop offset="100%" stop-color="#e63960"/>
+      </linearGradient>
+
+      <linearGradient id="gradRoseOuter" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ff6f91"/>
+        <stop offset="100%" stop-color="#c9184a"/>
+      </linearGradient>
+      <linearGradient id="gradRoseMid" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ff8fa3"/>
+        <stop offset="100%" stop-color="#d81159"/>
+      </linearGradient>
+      <linearGradient id="gradRoseInner" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffb3c1"/>
+        <stop offset="100%" stop-color="#e63960"/>
+      </linearGradient>
+
+      <linearGradient id="gradBlossomLav" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f1e6ff"/>
+        <stop offset="100%" stop-color="#c9a7eb"/>
+      </linearGradient>
+      <linearGradient id="gradBlossomPeach" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffe0d4"/>
+        <stop offset="100%" stop-color="#ffb4a2"/>
+      </linearGradient>
+      <radialGradient id="gradBlossomCenter" cx="35%" cy="30%" r="75%">
+        <stop offset="0%" stop-color="#ffe680"/>
+        <stop offset="100%" stop-color="#ffc93c"/>
+      </radialGradient>
+
+      <linearGradient id="gradOrchidPetal" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#e5b8f4"/>
+        <stop offset="100%" stop-color="#c77dda"/>
+      </linearGradient>
+      <linearGradient id="gradOrchidCenter" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fff5e1"/>
+        <stop offset="100%" stop-color="#ffe5a6"/>
+      </linearGradient>
+
+      <linearGradient id="gradIrisPetal" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#b19cd9"/>
+        <stop offset="100%" stop-color="#6a3fa0"/>
+      </linearGradient>
+      <linearGradient id="gradIrisCenter" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffd700"/>
+        <stop offset="100%" stop-color="#ffaa00"/>
+      </linearGradient>
+
+      <linearGradient id="gradPeonyOuter" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffb6d9"/>
+        <stop offset="100%" stop-color="#ff69b4"/>
+      </linearGradient>
+      <linearGradient id="gradPeonyMid" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffc9e3"/>
+        <stop offset="100%" stop-color="#ff85c1"/>
+      </linearGradient>
+      <linearGradient id="gradPeonyInner" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffd9ed"/>
+        <stop offset="100%" stop-color="#ffb3d9"/>
+      </linearGradient>
+
+      <linearGradient id="gradHibiscusPetal" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ff6b9d"/>
+        <stop offset="100%" stop-color="#c2185b"/>
+      </linearGradient>
+      <radialGradient id="gradHibiscusCenter" cx="35%" cy="30%" r="75%">
+        <stop offset="0%" stop-color="#fff700"/>
+        <stop offset="100%" stop-color="#ffb81c"/>
+      </radialGradient>
+
+      <linearGradient id="leafGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#6bae6b"/>
+        <stop offset="100%" stop-color="#2f6b3c"/>
+      </linearGradient>
+
+      <linearGradient id="gradWrap" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f3e6cf"/>
+        <stop offset="100%" stop-color="#d8c39f"/>
+      </linearGradient>
+    </defs>
+
+    <g id="stemsLayer"></g>
+    <g id="leavesLayer"></g>
+    <g id="flowersLayer"></g>
+    <g id="wrapLayer">
+      <path d="M285,840 L225,900 L475,900 L415,840 Z" fill="url(#gradWrap)"/>
+      <rect x="285" y="826" width="130" height="22" rx="4" fill="#e8d4b8"/>
+      <g transform="translate(350,834)">
+        <path d="M0,0 L-38,-15 L-30,4 L-38,21 L0,4 Z" fill="#e29ab0"/>
+        <path d="M0,0 L38,-15 L30,4 L38,21 L0,4 Z" fill="#e29ab0"/>
+        <circle r="8" fill="#c9184a"/>
+      </g>
+    </g>
+  </svg>
+</div>
+
+<p class="caption" id="caption">Thanks for letting me be in your life</p>
+<button id="replay" type="button">replay &#8635;</button>
+
+<div id="music-controls">
+  <button id="music-toggle" type="button">🎵 Play music</button>
+  <audio id="bg-music" loop preload="auto">
+    <source src="custom-music.mp3" type="audio/mpeg">
+    <source src="custom-music.wav" type="audio/wav">
+  </audio>
+</div>
+
+<noscript><p style="color:#eee;text-align:center;max-width:320px;">Please enable JavaScript to see this bouquet bloom.</p></noscript>
+
+<script>
+  function el(tag, attrs) {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    if (attrs) { for (const k in attrs) e.setAttribute(k, attrs[k]); }
+    return e;
+  }
+
+  function petalPath(len, w) {
+    const c1 = -len * 0.32, c2 = -len * 0.85;
+    return `M0,0 C ${-w},${c1} ${-w * 0.6},${c2} 0,${-len} C ${w * 0.6},${c2} ${w},${c1} 0,0 Z`;
+  }
+
+  function curvePath(x0, y0, x1, y1) {
+    const mx = (x0 + x1) / 2 + (x1 - x0) * 0.18;
+    const my = (y0 + y1) / 2 - 10;
+    return `M${x0},${y0} Q${mx},${my} ${x1},${y1}`;
+  }
+
+  function buildFlower(recipe) {
+    const g = el('g', { class: 'bloom-wrap' });
+    g.style.setProperty('--glow', recipe.glow);
+    recipe.rings.forEach(ring => {
+      const angles = ring.angles || Array.from({ length: ring.count }, (_, i) => (360 / ring.count) * i + (ring.angleOffset || 0));
+      angles.forEach(rdeg => {
+        const pg = el('g', { class: 'petal' });
+        pg.style.setProperty('--r', rdeg + 'deg');
+        pg.style.setProperty('--sdur', (3.4 + Math.random() * 2.2).toFixed(2) + 's');
+        pg.style.setProperty('--sdelay', (Math.random() * 2.4).toFixed(2) + 's');
+        pg.appendChild(el('path', { d: petalPath(ring.len, ring.w), fill: `url(#${ring.grad})` }));
+        g.appendChild(pg);
+      });
+    });
+    if (recipe.center) g.appendChild(el('circle', { r: recipe.center.r, fill: `url(#${recipe.center.grad})` }));
+    if (recipe.stamens) {
+      const st = recipe.stamens;
+      for (let i = 0; i < st.count; i++) {
+        const a = (360 / st.count) * i;
+        const sg = el('g', { transform: `rotate(${a})` });
+        sg.appendChild(el('line', { x1: 0, y1: 0, x2: 0, y2: -st.len, stroke: st.color, 'stroke-width': 1.6 }));
+        sg.appendChild(el('circle', { cx: 0, cy: -st.len, r: 3.2, fill: st.tipColor }));
+        g.appendChild(sg);
+      }
+    }
+    return g;
+  }
+
+  const FLOWER_RECIPES = {
+    sunflower: { glow: '#ffcc33', rings: [{ count: 20, w: 15, len: 78, grad: 'gradSunflowerPetal' }], center: { r: 44, grad: 'gradSunflowerCenter' } },
+    daisy: { glow: '#fff7d6', rings: [{ count: 22, w: 8, len: 56, grad: 'gradDaisyPetal' }], center: { r: 19, grad: 'gradDaisyCenter' } },
+    lily: { glow: '#ff8fa3', rings: [{ count: 6, w: 28, len: 88, grad: 'gradLilyPetal' }], stamens: { count: 6, len: 44, color: '#8a5a34', tipColor: '#e0a63f' } },
+    tulip: { glow: '#ff5d8f', rings: [
+        { angles: [-34, 0, 34], w: 34, len: 92, grad: 'gradTulipOuter' },
+        { angles: [-15, 15], w: 26, len: 80, grad: 'gradTulipInner' }
+      ] },
+    rose: { glow: '#ff4d6d', rings: [
+        { count: 6, angleOffset: 0, w: 30, len: 70, grad: 'gradRoseOuter' },
+        { count: 5, angleOffset: 36, w: 22, len: 48, grad: 'gradRoseMid' },
+        { count: 4, angleOffset: 18, w: 14, len: 28, grad: 'gradRoseInner' }
+      ] },
+    blossomLavender: { glow: '#c9a7eb', rings: [{ count: 5, w: 13, len: 26, grad: 'gradBlossomLav' }], center: { r: 6, grad: 'gradBlossomCenter' } },
+    blossomPeach: { glow: '#ffb4a2', rings: [{ count: 5, w: 13, len: 26, grad: 'gradBlossomPeach' }], center: { r: 6, grad: 'gradBlossomCenter' } },
+    orchid: { glow: '#da70d6', rings: [{ count: 5, w: 20, len: 52, grad: 'gradOrchidPetal' }], center: { r: 8, grad: 'gradOrchidCenter' } },
+    iris: { glow: '#9370db', rings: [
+        { angles: [-30, 0, 30], w: 28, len: 75, grad: 'gradIrisPetal' },
+        { angles: [-15, 15], w: 18, len: 45, grad: 'gradIrisPetal' }
+      ], center: { r: 10, grad: 'gradIrisCenter' } },
+    peony: { glow: '#ff85c1', rings: [
+        { count: 8, angleOffset: 0, w: 26, len: 52, grad: 'gradPeonyOuter' },
+        { count: 7, angleOffset: 25.7, w: 18, len: 38, grad: 'gradPeonyMid' },
+        { count: 6, angleOffset: 0, w: 12, len: 24, grad: 'gradPeonyInner' }
+      ] },
+    hibiscus: { glow: '#ff4081', rings: [{ count: 5, w: 35, len: 82, grad: 'gradHibiscusPetal' }], stamens: { count: 8, len: 52, color: '#8a5a34', tipColor: '#ff6f00' }, center: { r: 12, grad: 'gradHibiscusCenter' } }
+  };
+
+  const BASE = { x: 350, y: 840 };
+  const flowersData = [
+    { id: 'f1', type: 'sunflower', x: 350, y: 280, scale: 1.15, message: '🎀 love you!' },
+    { id: 'f2', type: 'lily', x: 190, y: 400, scale: 1.0, message: 'I know I\'m not perfect, but I hope you know how much you mean to me' },
+    { id: 'f3', type: 'tulip', x: 510, y: 400, scale: 1.0, message: 'I wish i could be more what you need me to be, but i always end up being me. I hope that\'s enough for you.' },
+    { id: 'f4', type: 'daisy', x: 145, y: 560, scale: 0.9, message: 'sorry for runing your life, but i hope you know that i love you more than anything' },
+    { id: 'f5', type: 'rose', x: 555, y: 550, scale: 0.95, message: '🌹 You are timeless and beautiful' },
+    { id: 'f6', type: 'blossomLavender', x: 265, y: 510, scale: 0.7, message: 'sorry for being a mess always, but i hope you know that i love you more than anything' },
+    { id: 'f7', type: 'blossomPeach', x: 440, y: 495, scale: 0.7, message: 'youre the best thing that has ever happened to me, and i hope you know that.' },
+    { id: 'f8', type: 'orchid', x: 320, y: 650, scale: 0.85, message: '✨ You are rare and precious' },
+    { id: 'f9', type: 'iris', x: 380, y: 360, scale: 0.95, message: 'i hate making you sad, and i hope you know that i will always try to make you happy.' },
+    { id: 'f10', type: 'peony', x: 250, y: 350, scale: 1.05, message: 'egotistical and selfish as i can be, but i hope you know that i love you more than anything.' },
+    { id: 'f11', type: 'hibiscus', x: 450, y: 280, scale: 0.9, message: 'i know you hate men, but im not the same as the rest. i hope you know that.' }
+  ];
+
+  function buildScene() {
+    const stemsLayer = document.getElementById('stemsLayer');
+    const leavesLayer = document.getElementById('leavesLayer');
+    const flowersLayer = document.getElementById('flowersLayer');
+
+    flowersData.forEach(f => {
+      const d = curvePath(BASE.x, BASE.y, f.x, f.y);
+      const stem = el('path', { d: d, class: 'stem' });
+      stemsLayer.appendChild(stem);
+      f._stemEl = stem;
+
+      let len = 220;
+      try { len = stem.getTotalLength(); } catch (e) {}
+      [0.42, 0.72].forEach((frac, idx) => {
+        let pt = { x: (BASE.x + f.x) / 2, y: (BASE.y + f.y) / 2 };
+        let angleDeg = -90;
+        try {
+          pt = stem.getPointAtLength(len * frac);
+          const pt2 = stem.getPointAtLength(Math.min(len, len * frac + 1));
+          angleDeg = Math.atan2(pt2.y - pt.y, pt2.x - pt.x) * 180 / Math.PI;
+        } catch (e) {}
+        const side = idx === 0 ? -1 : 1;
+        const leaf = el('g', { transform: `translate(${pt.x},${pt.y}) rotate(${angleDeg + side * 75})`, class: 'leaf-wrap' });
+        leaf.appendChild(el('path', { d: petalPath(24, 7), class: 'leaf' }));
+        leavesLayer.appendChild(leaf);
+        (f._leaves = f._leaves || []).push(leaf);
+      });
+
+      const fg = buildFlower(FLOWER_RECIPES[f.type]);
+      const outer = el('g', { transform: `translate(${f.x},${f.y}) scale(${f.scale})` });
+      outer.appendChild(fg);
+      fg._flowerId = f.id;
+      fg._message = f.message;
+      
+      // --- CLICK LISTENER ---
+      fg.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!fg.classList.contains('bloomed')) {
+          bloomFlower(f);
+        }
+        // Always show the message instantly when clicked
+        showFlowerMessage(f.message, fg);
+      });
+      
+      flowersLayer.appendChild(outer);
+      f._flowerEl = fg;
+    });
+  }
+
+  function resetStem(f) {
+    const path = f._stemEl;
+    let len = 220;
+    try { len = path.getTotalLength(); } catch (e) {}
+    path.style.transition = 'none';
+    path.style.strokeDasharray = len;
+    path.style.strokeDashoffset = len;
+    void path.getBoundingClientRect();
+    path.style.transition = '';
+  }
+
+  function resetScene() {
+    flowersData.forEach(f => {
+      resetStem(f);
+      const fe = f._flowerEl;
+      fe.style.transition = 'none';
+      fe.classList.remove('bloomed');
+      void fe.getBoundingClientRect();
+      fe.style.transition = '';
+      (f._leaves || []).forEach(lf => {
+        lf.style.transition = 'none';
+        lf.style.opacity = '0';
+        void lf.getBoundingClientRect();
+        lf.style.transition = '';
+      });
+    });
+    document.getElementById('caption').classList.remove('show');
+    document.getElementById('replay').classList.remove('show');
+    document.getElementById('message-layer').innerHTML = '';
+  }
+
+  function bloomFlower(f) {
+    f._flowerEl.classList.add('bloomed');
+    (f._leaves || []).forEach(lf => { lf.style.opacity = '1'; });
+    // Message no longer automatically shows on bloom
+  }
+
+  function growBranch(f) {
+    const path = f._stemEl;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => { path.style.strokeDashoffset = '0'; });
+    });
+    let done = false;
+    const finish = () => { if (done) return; done = true; bloomFlower(f); };
+    path.addEventListener('transitionend', finish, { once: true });
+    setTimeout(finish, 1600);
+  }
+
+  // --- UPDATED SHOW MESSAGE FUNCTION ---
+  function showFlowerMessage(message, flowerEl) {
+    const layer = document.getElementById('message-layer');
+    
+    // Clear the previous message so they don't pile up on rapid clicks
+    layer.innerHTML = ''; 
+
+    const msgEl = document.createElement('div');
+    msgEl.className = 'floating-message';
+    msgEl.textContent = message;
+    
+    // Optional tint matching flower, defaulting to white
+    msgEl.style.color = flowerEl?.getAttribute('data-color') || '#fff';
+    msgEl.style.textShadow = `0 0 8px ${msgEl.style.color}`;
+    
+    layer.appendChild(msgEl);
+
+    // Removes the element matching the 5s animation duration
+    setTimeout(() => {
+      if (msgEl.parentNode) msgEl.remove();
+    }, 5000); 
+  }
+
+  function playSequence() {
+    resetScene();
+    flowersData.forEach((f, i) => setTimeout(() => growBranch(f), 200 + i * 260));
+    const lastDelay = 200 + (flowersData.length - 1) * 260;
+    const totalTime = lastDelay + 1100 + 1150 + 400;
+    setTimeout(() => {
+      document.getElementById('caption').classList.add('show');
+      document.getElementById('replay').classList.add('show');
+    }, totalTime);
+  }
+
+  function createStars() {
+    const layer = document.getElementById('stars');
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < 50; i++) {
+      const s = document.createElement('div');
+      s.className = 'star';
+      s.style.left = (Math.random() * 100) + 'vw';
+      s.style.top = (Math.random() * 100) + 'vh';
+      s.style.animationDelay = (Math.random() * 3.5) + 's';
+      frag.appendChild(s);
+    }
+    layer.appendChild(frag);
+  }
+
+  function spawnPetal() {
+    const layer = document.getElementById('petal-layer');
+    if (!layer) return;
+    const p = document.createElement('div');
+    p.className = 'fpetal';
+    const size = 8 + Math.random() * 10;
+    const colors = ['#ffd1dc', '#fff3b0', '#e9d5ff', '#ffffff', '#ffb4a2', '#c9a7eb'];
+    p.style.left = (Math.random() * 100) + 'vw';
+    p.style.width = size + 'px';
+    p.style.height = (size * 1.3) + 'px';
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.animationDuration = (9 + Math.random() * 8) + 's';
+    layer.appendChild(p);
+    p.addEventListener('animationend', () => p.remove());
+  }
+
+  function startPetals() {
+    spawnPetal();
+    setInterval(spawnPetal, 550);
+  }
+
+  function init() {
+    buildScene();
+    createStars();
+    startPetals();
+    playSequence();
+  }
+
+  const replayBtn = document.getElementById('replay');
+  if (replayBtn) replayBtn.addEventListener('click', playSequence);
+
+  const musicEl = document.getElementById('bg-music');
+  const musicBtn = document.getElementById('music-toggle');
+
+  async function toggleMusic() {
+    if (!musicEl || !musicBtn) return;
+    try {
+      if (musicEl.paused) {
+        await musicEl.play();
+        musicBtn.textContent = '🔊 Stop music';
+      } else {
+        musicEl.pause();
+        musicBtn.textContent = '🎵 Play music';
+      }
+    } catch (err) {
+      console.warn('Music playback failed:', err);
+      musicBtn.textContent = '🎵 Play music';
+    }
+  }
+
+  async function startMusicAutomatically() {
+    if (!musicEl || !musicBtn) return;
+    musicEl.volume = 0.35;
+    try {
+      await musicEl.play();
+      musicBtn.textContent = '🔊 Stop music';
+    } catch (err) {
+      console.warn('Autoplay was blocked:', err);
+      musicBtn.textContent = '🎵 Play music';
+    }
+  }
+
+  if (musicEl && musicBtn) {
+    musicEl.addEventListener('play', () => { musicBtn.textContent = '🔊 Stop music'; });
+    musicEl.addEventListener('pause', () => { musicBtn.textContent = '🎵 Play music'; });
+    musicBtn.addEventListener('click', toggleMusic);
+    startMusicAutomatically();
+  }
+
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+</script>
+</body>
+</html>
